@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inside Frontier LLMs: What Changed Since the Transformer - Adrian Simon</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/images/favicon.png" type="image/png">
+    <style>
+        /* Page-specific components, shared with transformerswriting.html */
+        .tf-figure {
+            width: 100%;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .tf-caption {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .tf-list {
+            font-family: var(--font-didot);
+            font-size: 18px;
+            line-height: 1.8;
+            color: var(--text-gray);
+            margin: 0 0 25px 1.5em;
+        }
+
+        .tf-list li {
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+
+        .tf-subsection-title {
+            font-family: var(--font-didot);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+
+        .tf-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Computer Modern (KaTeX build) so tables and formulas match the first post's LaTeX images */
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2') format('woff2');
+            font-weight: 400;
+            font-style: italic;
+            font-display: swap;
+        }
+
+        .tf-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+            font-family: 'TF Computer Modern', 'Latin Modern Roman', 'CMU Serif', 'Times New Roman', serif;
+            font-size: 17px;
+            color: #000;
+            background-color: #FFF;
+        }
+
+        .tf-table th,
+        .tf-table td {
+            padding: 6px 12px;
+            text-align: center;
+            white-space: nowrap;
+            font-weight: 400;
+        }
+
+        .tf-table th[scope="row"] {
+            text-align: left;
+        }
+
+        /* booktabs-style rules: heavy top and bottom, light rule under the header */
+        .tf-table thead th {
+            border-top: 2px solid #000;
+            border-bottom: 1px solid #000;
+        }
+
+        .tf-table tbody tr:last-child th,
+        .tf-table tbody tr:last-child td {
+            border-bottom: 2px solid #000;
+        }
+
+        /* Text-heavy tables wrap and left-align instead of staying on one line */
+        .tf-table-text th,
+        .tf-table-text td {
+            white-space: normal;
+            text-align: left;
+        }
+
+        .tf-formula {
+            font-family: 'TF Computer Modern', 'Latin Modern Roman', 'CMU Serif', 'Times New Roman', serif;
+            font-size: 21px;
+            color: #000;
+            text-align: center;
+            white-space: nowrap;
+            overflow-x: auto;
+            margin: 0 0 25px 0;
+        }
+
+        .tf-formula sub,
+        .tf-formula sup {
+            font-size: 0.7em;
+        }
+
+        .tf-diagram {
+            width: 100%;
+            max-width: 440px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .tf-diagram-wide {
+            max-width: 560px;
+        }
+
+        @media (max-width: 768px) {
+            .tf-list {
+                font-size: 16px;
+            }
+
+            .tf-subsection-title {
+                font-size: 19px;
+            }
+
+            .tf-formula {
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tf-list {
+                font-size: 15px;
+            }
+
+            .tf-subsection-title {
+                font-size: 17px;
+            }
+
+            .tf-formula {
+                font-size: 16px;
+            }
+
+            .tf-table {
+                font-size: 14px;
+            }
+
+            .tf-table th,
+            .tf-table td {
+                padding: 5px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <a href="index.html">
+                <span class="logo-script">AS</span>
+            </a>
+        </div>
+        <nav class="top-nav">
+            <a href="experiences.html">EXPERIENCE</a>
+            <span class="nav-divider">|</span>
+            <a href="work.html">WORK</a>
+            <span class="nav-divider">|</span>
+            <a href="writing.html">WRITING</a>
+        </nav>
+    </header>
+
+    <main class="page-container">
+        <article class="writing-post">
+            <div class="writing-post-header">
+                <a href="writing.html" class="back-link">← BACK TO WRITING</a>
+                <h1 class="writing-post-title">Inside Frontier LLMs: What Changed Since the Transformer</h1>
+                <div class="writing-post-meta">
+                    <span class="writing-post-subtitle">Technical</span>
+                    <span class="writing-post-date">October 21, 2026</span>
+                </div>
+            </div>
+
+            <div class="writing-post-content">
+                <div class="writing-post-body">
+
+                    <h2 class="writing-section-title">Introduction</h2>
+
+                    <p class="writing-text">
+                        In my <a href="transformerswriting.html">last post</a>, I walked through the transformer in LLMs, the decoder-only
+                        architecture that turns your prompt into a response one token at a time. Frontier models today are still built
+                        on that architecture, but new problems arise as LLMs are scaled and are given more complex tasks. In this post I'll go over what changed since the original
+                        transformer LLM that fixed each one of the following problems.
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <div class="tf-table-wrap">
+                                <table class="tf-table tf-table-text">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">Problem</th>
+                                            <th scope="col">Solution</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Every parameter (trillions) runs for every token</td>
+                                            <td>Mixture of Experts</td>
+                                        </tr>
+                                        <tr>
+                                            <td>KV cache grows with every token and fills GPU memory</td>
+                                            <td>Efficient attention</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Next-token prediction alone fails at hard problems</td>
+                                            <td>Reasoning</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="writing-text">
+                        There are also smaller tweaks, like SwiGLU instead of ReLU, RMSNorm instead of layer normalization, normalizing
+                        before each step instead of after, and RoPE for positions, but they don't change the big picture, so I won't be
+                        covering them in detail.
+                    </p>
+
+                    <h2 class="writing-section-title">Mixture of Experts</h2>
+
+                    <p class="writing-text">
+                        Let's start with the feed-forward network. In the initial transformer LLM, every token goes through the same
+                        feed-forward network in every block, which makes the model dense. This means that every parameter is used for every
+                        token. The feed-forward layers hold about 2/3 of a typical model's parameters and much of its knowledge. So if
+                        you want a model that knows more, you make these layers bigger, and every parameter you add makes every token more expensive
+                        to process.
+                    </p>
+
+                    <p class="writing-text">
+                        <strong>Mixture of Experts (MoE)</strong> completely changes this. Instead of one feed-forward network per block, an MoE
+                        block has many smaller feed-forward networks called experts, and each token only uses a few. A small network called
+                        the <strong>router</strong> decides which experts get used. For each token, the router gives every expert a score, keeps the top few
+                        (the <em>top-k</em>), and turns their scores into weights that add up to 1. The token goes through just those
+                        experts, and their outputs are blended by the weights using this formula:
+                    </p>
+
+                    <div class="tf-formula">
+                        <em>y</em> = Σ<sub><em>i</em> ∈ top-<em>k</em></sub> <em>g<sub>i</sub></em> · <em>E<sub>i</sub></em>(<em>x</em>)
+                    </div>
+
+                    <p class="writing-text">
+                        Here, <em>x</em> is the token's vector, <em>E<sub>i</sub></em> is expert <em>i</em>, and <em>g<sub>i</sub></em>
+                        is the weight the router gave it. The router itself is tiny as it's a single matrix with one row per expert, so
+                        scoring every expert takes one small matrix multiplication. The rest of the block, including attention, stays
+                        exactly the same.
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <svg class="tf-diagram tf-diagram-wide" viewBox="0 0 480 385" role="img" aria-labelledby="moe-diagram-title">
+                                <title id="moe-diagram-title">A Mixture of Experts layer: a token vector goes to a router, which picks the top 2 of 8 routed experts and weights them 0.7 and 0.3. The token also always goes through a shared expert. The outputs are combined in a weighted sum to produce the output vector.</title>
+                                <defs>
+                                    <marker id="moe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                        <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+                                    </marker>
+                                </defs>
+                                <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" text-anchor="middle">
+                                    <!-- Input, with a branch to the shared expert -->
+                                    <text x="192" y="18" font-size="15" fill="#000">Token vector</text>
+                                    <line x1="192" y1="26" x2="192" y2="58" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <path d="M192,40 H429 V166" fill="none" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <circle cx="192" cy="40" r="4" fill="#000"/>
+
+                                    <!-- Router -->
+                                    <rect x="112" y="60" width="160" height="46" rx="10" fill="#DCD3FF" stroke="#8C7AD9" stroke-width="1.5"/>
+                                    <text x="192" y="81" font-size="14" fill="#000">Router</text>
+                                    <text x="192" y="98" font-size="11" fill="#444">Picks the top 2 of 8</text>
+
+                                    <!-- Router to the chosen experts, labeled with their weights -->
+                                    <line x1="172" y1="106" x2="80" y2="166" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <line x1="212" y1="106" x2="260" y2="166" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <text x="102" y="138" font-size="12" font-weight="600" fill="#000">0.7</text>
+                                    <text x="258" y="138" font-size="12" font-weight="600" fill="#000">0.3</text>
+
+                                    <!-- Routed experts (E2 and E6 active) -->
+                                    <rect x="16" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="35" y="198" font-size="13" fill="#AAA">E1</text>
+                                    <rect x="61" y="168" width="38" height="50" rx="8" fill="#FFDDBA" stroke="#E0A060" stroke-width="1.5"/>
+                                    <text x="80" y="198" font-size="13" fill="#000">E2</text>
+                                    <rect x="106" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="125" y="198" font-size="13" fill="#AAA">E3</text>
+                                    <rect x="151" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="170" y="198" font-size="13" fill="#AAA">E4</text>
+                                    <rect x="196" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="215" y="198" font-size="13" fill="#AAA">E5</text>
+                                    <rect x="241" y="168" width="38" height="50" rx="8" fill="#FFDDBA" stroke="#E0A060" stroke-width="1.5"/>
+                                    <text x="260" y="198" font-size="13" fill="#000">E6</text>
+                                    <rect x="286" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="305" y="198" font-size="13" fill="#AAA">E7</text>
+                                    <rect x="331" y="168" width="38" height="50" rx="8" fill="#F5F5F5" stroke="#CCC" stroke-width="1.5"/>
+                                    <text x="350" y="198" font-size="13" fill="#AAA">E8</text>
+                                    <text x="192" y="238" font-size="11" fill="#666">Routed experts</text>
+
+                                    <!-- Shared expert -->
+                                    <rect x="394" y="168" width="70" height="50" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="429" y="190" font-size="13" fill="#000">Shared</text>
+                                    <text x="429" y="207" font-size="10" fill="#444">always on</text>
+
+                                    <!-- Outputs into the weighted sum -->
+                                    <line x1="80" y1="218" x2="160" y2="278" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <line x1="260" y1="218" x2="224" y2="278" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <path d="M429,218 V303 H274" fill="none" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+
+                                    <rect x="112" y="280" width="160" height="46" rx="10" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+                                    <text x="192" y="300" font-size="14" fill="#000">Weighted Sum</text>
+                                    <text x="192" y="317" font-size="11" fill="#444">0.7·E2 + 0.3·E6 + Shared</text>
+
+                                    <line x1="192" y1="326" x2="192" y2="352" stroke="#000" stroke-width="2" marker-end="url(#moe-arrow)"/>
+                                    <text x="192" y="374" font-size="15" fill="#000">Output vector</text>
+                                </g>
+                            </svg>
+                            <p class="tf-caption">One MoE layer, simplified to 8 routed experts. The router keeps the top 2 for this token; the grayed-out experts never run. The shared expert (more on it below) runs for every token.</p>
+                        </div>
+                    </div>
+
+                    <p class="writing-text">
+                        This splits a model's size into two numbers. Total parameters count every expert, and they set
+                        how much the model can know. Active parameters count only what a single token uses, and
+                        they set how much each token costs to process. In a dense model, the two are the same. In a model with MoE, they're largely different. For example:
+                    </p>
+
+                    <ul class="tf-list">
+                        <li><strong>DeepSeek V4-Pro:</strong> 1.6 trillion total, 49 billion active (about 3%)</li>
+                        <li><strong>Qwen3.5:</strong> 397 billion total, 17 billion active (about 4%)</li>
+                    </ul>
+
+                    <p class="writing-text">
+                        So DeepSeek V4-Pro has the capacity of a 1.6-trillion-parameter model at roughly the per-token cost of a
+                        49-billion-parameter one, which is why nearly every frontier open-weight model is now a mixture of experts.
+                    </p>
+
+                    <p class="writing-text">
+                        The design has also changed since <a href="https://arxiv.org/abs/2401.04088" target="_blank">Mixtral</a>, the open
+                        model that made MoE mainstream in 2023 with 8 large experts per block and 2 active per token. Modern MoEs use many
+                        smaller experts: Qwen3.5 has 512 per block and uses 10, and DeepSeek V4-Pro has 384 and uses 6. That gives the
+                        router far more combinations to choose from: 8 experts with 2 picks allow 28 pairs, while 512 experts with 10 picks
+                        allow about 3 × 10<sup>20</sup> combinations, so each expert can focus on something narrower.
+                    </p>
+
+                    <p class="writing-text">
+                        Most modern MoEs also add a <strong>shared expert</strong> that every token goes through, whatever the router says.
+                        Some knowledge, like basic grammar and common words, is needed by nearly every token. Without a shared expert, many
+                        routed experts would each learn their own copy of it. With one, that knowledge lives in one place, and the routed
+                        experts are free to specialize. Qwen3.5 and DeepSeek V4-Pro each use one, an idea popularized by
+                        <a href="https://arxiv.org/abs/2401.06066" target="_blank">DeepSeekMoE</a>.
+                    </p>
+
+                    <p class="writing-text">
+                        So what do these experts specialize in? It's tempting to picture a "math expert" and a "biology expert", but that's
+                        mostly not what happens. When the Mixtral team analyzed their router, they reported that they "do not observe
+                        obvious patterns in the assignment of experts based on the topic": ArXiv papers, biology abstracts, and philosophy
+                        papers were spread across the experts in nearly the same way. Instead, the patterns were about tokens and syntax.
+                        Experts specialize in whatever makes next-token prediction easier, so it makes sense that each expert's specialties
+                        don't fit categories humans would immediately pick.
+                    </p>
+
+                    <p class="writing-text">
+                        Training an MoE also has to stop the router from only picking a few experts. Early on, a few experts happen to be slightly
+                        better, so they get picked more, which trains them more, which makes them better still, until most tokens flow to a
+                        handful of experts and the rest go unused. The classic fix is an extra training penalty that grows when the routing load is
+                        noticeably uneven. DeepSeek found this penalty can hurt quality, so its models mainly rely on a per-expert bias
+                        that's added to each expert's score only when choosing the top-k. After each training step, the bias goes down for
+                        overloaded experts and up for underused ones.
+                    </p>
+
+                    <p class="writing-text">
+                        MoE is what lets frontier models keep growing in parameter count and knowledge while keeping
+                        the cost of each token relatively low, but model size isn't the only factor to worry about at scale.
+                        The longer a conversation gets, the more memory it takes to hold. This is where efficient attention comes in.
+                    </p>
+
+                    <h2 class="writing-section-title">Efficient Attention</h2>
+
+                    <p class="writing-text">
+                        In my previous post, I briefly mentioned the <strong>KV cache</strong>, which allows the model to save the keys and values it has
+                        already computed for earlier tokens, so each new step only has to process the newest one. This is great for speed,
+                        but the cache holds a key and a value for every token, in every head, in every layer, and it grows with
+                        every token the model reads or writes.
+                    </p>
+
+                    <p class="writing-text">
+                        For example, let's take a hypothetical model with 64 layers and 64 attention heads, where each head's
+                        keys and values are 128 numbers long and each number takes 2 bytes. For every token, the cache holds a key and a
+                        value for each layer and each head:
+                    </p>
+
+                    <div class="tf-formula">
+                        2 × 64 × 64 × 128 × 2 bytes = 2,097,152 bytes ≈ 2 MB
+                    </div>
+
+                    <p class="writing-text">
+                        That's 2 MB per token. So a 128K-token conversation (fairly standard nowadays) needs 256 GB of cache. An
+                        NVIDIA H100 (a workhorse GPU for AI) has 80 GB of memory, so one conversation's cache would fill more than three of
+                        them without even storing a single model weight. This is a problem from a compute standpoint as well. Each new token compares its query against every key before it, so the work for a
+                        whole sequence grows quadratically. 
+                    </p>
+
+                    <p class="writing-text">
+                        There are three fixes: shrink what's cached, attend to fewer tokens, or replace most attention layers with something that
+                        doesn't need a growing cache.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Shrink the Cache</h3>
+
+                    <p class="writing-text">
+                        The simplest fix is <a href="https://arxiv.org/pdf/2305.13245" target="_blank">grouped-query attention</a>
+                        <strong>(GQA)</strong>. Instead of every head having its own keys and values, the heads are split into groups, and
+                        each group shares one set of keys and values while keeping its own queries. If 64 query heads share 8 sets, the
+                        cache shrinks by 8×. The extreme version, <strong>multi-query attention (MQA)</strong>, has every head share a
+                        single set. Sharing costs some quality, and GQA is the middle ground that stays close to full multi-head attention
+                        while being much more efficient.
+                    </p>
+
+                    <p class="writing-text">
+                        DeepSeek took a different approach with <strong>multi-head latent attention (MLA)</strong>, introduced in
+                        <a href="https://arxiv.org/pdf/2405.04434" target="_blank">DeepSeek-V2</a>. Instead of sharing keys and values,
+                        MLA compresses them. A learned matrix squeezes each token's vector into a small latent vector
+                        (512 dims in DeepSeek-V3), and only that latent is cached. When attention runs, other learned matrices expand it
+                        back into full keys and values for every head. Those expansion matrices can even be folded into the query and
+                        output matrices, so the full keys and values never have to be rebuilt. RoPE gets in the way of that trick, so MLA
+                        also caches a small, separate 64-number key for position.
+                    </p>
+
+                    <p class="writing-text">
+                        Since the compression is learned, the latent keeps what attention actually needs. DeepSeek reported that MLA's
+                        cache is about as small as GQA with just 2.25 groups, while performing better than standard multi-head attention in
+                        their tests. Here's how the approaches compare for our hypothetical model:
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <div class="tf-table-wrap">
+                                <table class="tf-table">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col"></th>
+                                            <th scope="col">Cached per token, per layer</th>
+                                            <th scope="col">Per token</th>
+                                            <th scope="col">128K tokens</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <th scope="row">Multi-head (64 K/V heads)</th>
+                                            <td>16,384 numbers</td><td>2 MB</td><td>256 GB</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row">GQA (8 K/V heads)</th>
+                                            <td>2,048 numbers</td><td>256 KB</td><td>32 GB</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row">MQA (1 K/V head)</th>
+                                            <td>256 numbers</td><td>32 KB</td><td>4 GB</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row">MLA</th>
+                                            <td>576 numbers</td><td>72 KB</td><td>9 GB</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="tf-caption">KV cache for the hypothetical model above (64 layers, 64 query heads, 128 numbers per head, 2 bytes per number), with 1 KB = 1,024 bytes. The MLA row uses DeepSeek-V3's 512-number latent plus its 64-number position key.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="tf-subsection-title">Select Fewer Tokens</h3>
+
+                    <p class="writing-text">
+                        Now that we've established how the cache can be shrunk, there is still the costly operation of each new token attending to every token before it. <strong>Sparse
+                        attention</strong> goes after that cost. In <a href="https://arxiv.org/pdf/2512.02556" target="_blank">DeepSeek V3.2</a>,
+                        a cheap scoring step called the <strong>lightning indexer</strong> (a miniature attention with a few heads and
+                        low-precision numbers) first scores every past token for the current query. Only the top 2048 are kept, and full
+                        attention runs on just those. Most of a long context is irrelevant to any given token, so not much information is lost.
+                        Since any past token might be picked, though, the full cache still has to be kept.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Replace Most Attention Layers</h3>
+
+                    <p class="writing-text">
+                        The most radical approach is to stop using standard attention in most layers. <strong>Linear attention</strong>
+                        works by having each layer keep a single matrix <em>S</em> that summarizes
+                        everything seen so far, which each new token writes into and each query reads from:
+                    </p>
+
+                    <div class="tf-formula">
+                        <em>S<sub>t</sub></em> = <em>S</em><sub><em>t</em>−1</sub> + <em>v<sub>t</sub></em> <em>k<sub>t</sub></em><sup>T</sup>,
+                        &emsp;
+                        <em>o<sub>t</sub></em> = <em>S<sub>t</sub></em> <em>q<sub>t</sub></em>
+                    </div>
+
+                    <p class="writing-text">
+                        Writing files the token's value <em>v<sub>t</sub></em> into the memory under its key <em>k<sub>t</sub></em>, and
+                        reading multiplies the memory by the query <em>q<sub>t</sub></em>, pulling out a mix of stored values weighted by
+                        how well their keys match. The memory is the same size after a hundred tokens or a million, and so is the cost of
+                        each step, which is why the total cost grows only linearly with the context.
+                    </p>
+
+                    <p class="writing-text">
+                        However, a fixed-size memory updated one token at a time has the same weakness as RNNs.
+                        This is because a fixed-size memory can't hold everything, so older details blur together.
+                        <a href="https://arxiv.org/pdf/2412.06464" target="_blank">Gated DeltaNet</a> makes the memory
+                        smarter: a gate lets it fade out memories it no longer needs, and a <em>delta rule</em> checks what's
+                        already stored for a key and writes only the correction, so outdated information gets overwritten instead of piling up.
+                    </p>
+
+                    <p class="writing-text">
+                        Still, a fixed memory can't match full attention's precise lookups, like quoting a line from 50000 tokens back. So
+                        frontier models use <strong>hybrids</strong>: most layers are linear, and a full-attention layer every few layers
+                        keeps exact lookups possible. <a href="https://huggingface.co/Qwen/Qwen3.5-397B-A17B" target="_blank">Qwen3.5</a>
+                        uses 3 Gated DeltaNet layers for every 1 full-attention layer, and <a href="https://arxiv.org/pdf/2510.26692" target="_blank">Kimi Linear</a>
+                        uses the same 3:1 pattern with its own linear variant.
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <svg class="tf-diagram tf-diagram-wide" viewBox="0 0 560 130" role="img" aria-labelledby="hybrid-diagram-title">
+                                <title id="hybrid-diagram-title">Eight layers of a hybrid model: layers 1 to 3 use Gated DeltaNet linear attention, layer 4 uses full attention, and the same 3-to-1 unit repeats for layers 5 to 8.</title>
+                                <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" text-anchor="middle">
+                                    <!-- Layer numbers -->
+                                    <text x="42" y="16" font-size="11" fill="#666">Layer 1</text>
+                                    <text x="110" y="16" font-size="11" fill="#666">Layer 2</text>
+                                    <text x="178" y="16" font-size="11" fill="#666">Layer 3</text>
+                                    <text x="246" y="16" font-size="11" fill="#666">Layer 4</text>
+                                    <text x="314" y="16" font-size="11" fill="#666">Layer 5</text>
+                                    <text x="382" y="16" font-size="11" fill="#666">Layer 6</text>
+                                    <text x="450" y="16" font-size="11" fill="#666">Layer 7</text>
+                                    <text x="518" y="16" font-size="11" fill="#666">Layer 8</text>
+
+                                    <!-- First unit -->
+                                    <rect x="11" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="42" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="42" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="79" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="110" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="110" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="147" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="178" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="178" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="215" y="26" width="62" height="56" rx="8" fill="#DCD3FF" stroke="#8C7AD9" stroke-width="1.5"/>
+                                    <text x="246" y="51" font-size="12" fill="#000">Full</text>
+                                    <text x="246" y="67" font-size="10" fill="#444">attention</text>
+
+                                    <!-- Second unit -->
+                                    <rect x="283" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="314" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="314" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="351" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="382" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="382" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="419" y="26" width="62" height="56" rx="8" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="450" y="51" font-size="12" fill="#000">DeltaNet</text>
+                                    <text x="450" y="67" font-size="10" fill="#444">linear</text>
+                                    <rect x="487" y="26" width="62" height="56" rx="8" fill="#DCD3FF" stroke="#8C7AD9" stroke-width="1.5"/>
+                                    <text x="518" y="51" font-size="12" fill="#000">Full</text>
+                                    <text x="518" y="67" font-size="10" fill="#444">attention</text>
+
+                                    <!-- Unit brackets -->
+                                    <path d="M11,92 V100 H277 V92" fill="none" stroke="#999" stroke-width="1.5"/>
+                                    <path d="M283,92 V100 H549 V92" fill="none" stroke="#999" stroke-width="1.5"/>
+                                    <text x="144" y="118" font-size="11" fill="#666">3 linear + 1 full</text>
+                                    <text x="416" y="118" font-size="11" fill="#666">3 linear + 1 full</text>
+                                </g>
+                            </svg>
+                            <p class="tf-caption">The first 8 of Qwen3.5's 60 layers. The 4-layer unit repeats 15 times. Only the full-attention layers keep a KV cache that grows with the context; the linear layers each keep a fixed-size memory.</p>
+                        </div>
+                    </div>
+
+                    <p class="writing-text">
+                        Only a quarter of the layers keep a KV cache, and with GQA in those layers, Qwen3.5's cache comes to about 30 KB
+                        per token, or 7.5 GB across its full 262,144-token native context.
+                    </p>
+
+                    <p class="writing-text">
+                        The field hasn't settled, though. MiniMax, whose earlier models used a linear-attention hybrid, went back to full
+                        attention in every layer for MiniMax M2. The hybrid had matched full attention on standard benchmarks, but at a
+                        larger scale it showed clear deficits in complex multi-hop reasoning tasks. DeepSeek went the
+                        other way with <a href="https://arxiv.org/pdf/2606.19348" target="_blank">V4</a>, combining several of these ideas.
+                        V4 alternates between layers that merge every 4 tokens' keys and values into one compressed entry and pick among
+                        those entries with a lightning indexer, and layers that merge every 128 tokens into one and attend to all of them,
+                        with every head sharing a single key-value entry. These labs seem to all take different approaches to achieve the sweet spot of cost and quality.
+                        But quality only becomes a bigger problem once complex tasks get involved, which typically require reasoning.
+                    </p>
+
+                    <h2 class="writing-section-title">Reasoning</h2>
+
+                    <p class="writing-text">
+                        The first two fixes make the model cheaper to run. The third makes it better at hard problems. The initial transformer LLM
+                        was trained on internet text to predict the next token, then fine-tuned on example conversations. That
+                        produces a model that's great at sounding right but fails at hard multi-step problems like competition math or
+                        tricky debugging.
+                    </p>
+
+                    <p class="writing-text">
+                        There's also a limit built into the architecture. Every token gets exactly one pass through the stack of blocks, a
+                        fixed amount of computation. A model that answers a hard problem immediately has to get it right using only the passes
+                        it spends writing the answer. The only way for a transformer to spend more computation on a problem is to write
+                        more tokens before it answers.
+                    </p>
+
+                    <p class="writing-text">
+                        The fix is <strong>reinforcement learning (RL)</strong> on problems with answers that can be checked automatically, like math
+                        problems with a known final answer, or coding problems with tests to run. The loop is simple:
+                    </p>
+
+                    <ol class="tf-list">
+                        <li>Give the model a problem and let it generate several attempts.</li>
+                        <li>Check each attempt's final answer automatically.</li>
+                        <li>Adjust the weights to make the attempts that got it right more likely, and the ones that didn't less likely.</li>
+                    </ol>
+
+                    <p class="writing-text">
+                        A popular algorithm for this, DeepSeek's GRPO, rewards each attempt by how much better it did than the average of a
+                        group of attempts at the same problem, so the model learns by comparing its own attempts, without a separate model
+                        to judge them.
+                    </p>
+
+                    <p class="writing-text">
+                        Notice how the model is never shown how to solve anything. It's only asked to put its reasoning between
+                        special "thinking" tags and told whether its final answer was right, but that's it. Yet when DeepSeek trained their
+                        base model this way to create <a href="https://arxiv.org/pdf/2501.12948" target="_blank">DeepSeek-R1-Zero</a>, it
+                        taught itself to reason. Its responses grew steadily longer, and it started checking its work, trying different
+                        approaches, and backtracking when something didn't add up.
+                    </p>
+
+                    <p class="writing-text">
+                        That reasoning is written out as <strong>thinking tokens</strong>, the text a reasoning model generates before its
+                        final answer (chat apps often show it as a collapsible "thinking" section), and they're generated exactly like any other
+                        token.
+                    </p>
+
+                    <p class="writing-text">
+                        This also opened up a new way to scale. Besides a bigger model or more training data, you can now spend more
+                        test-time compute. When OpenAI introduced its o1 reasoning model in 2024, it reported that
+                        performance consistently improves not only with more RL training but also with more time spent thinking. The
+                        same model can give a better answer just by thinking longer.
+                    </p>
+
+                    <p class="writing-text">
+                        With reasoning however, the workload does get larger. A single reasoning trace can run to tens of thousands of tokens, and every one
+                        of them goes into the KV cache and gets attended to by every token after it. With reasoning becoming so popular
+                        with users of modern frontier models, efficient attention (as discussed previously) becomes absolutely necessary
+                        for serving these models to millions of users.
+                    </p>
+
+                    <h2 class="writing-section-title">Putting It All Together</h2>
+
+                    <p class="writing-text">
+                        Frontier LLMs are still the transformer I described in my previous post, but with changes to how the computation and memory-demanding parts are handled. Mixture of
+                        Experts makes each token cheaper by running only a small slice of a huge model. Efficient attention keeps long
+                        contexts affordable by shrinking, skipping, or replacing the KV cache. And reasoning puts that capacity to work at inference,
+                        trading extra tokens for better responses to complex prompts and tasks.
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <svg class="tf-diagram" viewBox="0 0 450 726" role="img" aria-labelledby="fl-diagram-title">
+                                <title id="fl-diagram-title">A modern decoder-only transformer: token IDs go through an embedding, then a transformer block of RMSNorm, efficient attention, and a residual add, followed by RMSNorm, a Mixture of Experts layer, and another residual add, repeated N times, then a linear projection and softmax produce next-token probabilities.</title>
+                                <defs>
+                                    <marker id="fl-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                        <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+                                    </marker>
+                                </defs>
+                                <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" text-anchor="middle">
+                                    <!-- Repeated block frame -->
+                                    <rect x="48" y="122" width="316" height="396" rx="14" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="6 5"/>
+                                    <text x="58" y="141" font-size="11" fill="#666" text-anchor="start">Transformer block</text>
+                                    <text x="400" y="327" font-size="20" font-weight="700" fill="#000">× N</text>
+
+                                    <!-- Main flow -->
+                                    <text x="190" y="18" font-size="15" fill="#000">Token IDs</text>
+                                    <line x1="190" y1="26" x2="190" y2="52" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="102" x2="190" y2="163" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="201" x2="190" y2="222" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="274" x2="190" y2="292" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="316" x2="190" y2="350" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="388" x2="190" y2="409" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="461" x2="190" y2="478" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="502" x2="190" y2="548" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="596" x2="190" y2="618" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <line x1="190" y1="666" x2="190" y2="692" stroke="#000" stroke-width="2" marker-end="url(#fl-arrow)"/>
+                                    <text x="190" y="714" font-size="15" fill="#000">Next-token probabilities</text>
+
+                                    <!-- Residual connections -->
+                                    <path d="M190,145 H342 V305 H203" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#fl-arrow)"/>
+                                    <path d="M190,332 H342 V491 H203" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#fl-arrow)"/>
+                                    <circle cx="190" cy="145" r="4" fill="#000"/>
+                                    <circle cx="190" cy="332" r="4" fill="#000"/>
+
+                                    <!-- Embedding -->
+                                    <rect x="70" y="54" width="240" height="48" rx="10" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+                                    <text x="190" y="75" font-size="14" fill="#000">Embedding</text>
+                                    <text x="190" y="92" font-size="11" fill="#444">Position added later, via RoPE</text>
+
+                                    <!-- RMSNorm 1 -->
+                                    <rect x="70" y="165" width="240" height="36" rx="10" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="190" y="188" font-size="14" fill="#000">RMSNorm</text>
+
+                                    <!-- Attention -->
+                                    <rect x="70" y="224" width="240" height="50" rx="10" fill="#DCD3FF" stroke="#8C7AD9" stroke-width="1.5"/>
+                                    <text x="190" y="245" font-size="14" fill="#000">Efficient Attention</text>
+                                    <text x="190" y="263" font-size="11" fill="#444">GQA · MLA · sparse · linear hybrid</text>
+
+                                    <!-- Add 1 -->
+                                    <circle cx="190" cy="305" r="11" fill="#FFF" stroke="#000" stroke-width="1.5"/>
+                                    <line x1="184" y1="305" x2="196" y2="305" stroke="#000" stroke-width="1.5"/>
+                                    <line x1="190" y1="299" x2="190" y2="311" stroke="#000" stroke-width="1.5"/>
+
+                                    <!-- RMSNorm 2 -->
+                                    <rect x="70" y="352" width="240" height="36" rx="10" fill="#CBF3D3" stroke="#6FBF83" stroke-width="1.5"/>
+                                    <text x="190" y="375" font-size="14" fill="#000">RMSNorm</text>
+
+                                    <!-- Mixture of Experts -->
+                                    <rect x="70" y="411" width="240" height="50" rx="10" fill="#FFDDBA" stroke="#E0A060" stroke-width="1.5"/>
+                                    <text x="190" y="432" font-size="14" fill="#000">Mixture of Experts</text>
+                                    <text x="190" y="450" font-size="11" fill="#444">Router → top-k experts + shared</text>
+
+                                    <!-- Add 2 -->
+                                    <circle cx="190" cy="491" r="11" fill="#FFF" stroke="#000" stroke-width="1.5"/>
+                                    <line x1="184" y1="491" x2="196" y2="491" stroke="#000" stroke-width="1.5"/>
+                                    <line x1="190" y1="485" x2="190" y2="497" stroke="#000" stroke-width="1.5"/>
+
+                                    <!-- Output head -->
+                                    <rect x="70" y="550" width="240" height="46" rx="10" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+                                    <text x="190" y="570" font-size="14" fill="#000">Linear Projection</text>
+                                    <text x="190" y="587" font-size="11" fill="#444">One score per vocabulary token</text>
+
+                                    <rect x="70" y="620" width="240" height="46" rx="10" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>
+                                    <text x="190" y="640" font-size="14" fill="#000">Softmax</text>
+                                    <text x="190" y="657" font-size="11" fill="#444">Scores → probabilities</text>
+                                </g>
+                            </svg>
+                            <p class="tf-caption">The first post's diagram, updated for a typical frontier open-weight model. The feed-forward network is now a Mixture of Experts, attention is one of the efficient variants, and normalization happens before each step instead of after.</p>
+                        </div>
+                    </div>
+
+                    <p class="writing-text">
+                        Even the architectural loop is the same: read everything so far, predict the next token, repeat.
+                        Frontier models just run it with far more knowledge per unit of compute, far more text in view, and a learned habit
+                        of thinking before they answer.
+                    </p>
+
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Adrian Simon</p>
+            <p><a href="https://github.com/adriansimonn/Portfolio" target="_blank">Source Code</a></p>
+            <div class="footer-social-icons">
+                <a href="https://github.com/adriansimonn" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                    <img src="images/Logos/GitHubLogo.png" alt="GitHub" class="social-icon">
+                </a>
+                <a href="https://linkedin.com/in/adriansimonn/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                    <img src="images/Logos/LinkedInIcon.jpg" alt="LinkedIn" class="social-icon">
+                </a>
+                <a href="https://x.com/adriansimonn" target="_blank" rel="noopener noreferrer" aria-label="X">
+                    <img src="images/Logos/XLogo.svg" alt="X" class="social-icon">
+                </a>
+                <a href="https://www.instagram.com/adriansimonn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <img src="images/Logos/InstagramIcon.png" alt="Instagram" class="social-icon">
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
