@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agents From First Principles - Adrian Simon</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Corinthia:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="/images/favicon.png" type="image/png">
+    <style>
+        /* Page-specific components, shared with transformerswriting.html and frontierllmswriting.html */
+        .tf-figure {
+            width: 100%;
+            min-width: 0;
+            text-align: center;
+        }
+
+        .tf-caption {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .tf-list {
+            font-family: var(--font-didot);
+            font-size: 18px;
+            line-height: 1.8;
+            color: var(--text-gray);
+            margin: 0 0 25px 1.5em;
+        }
+
+        .tf-list li {
+            margin-bottom: 10px;
+            padding-left: 4px;
+        }
+
+        .tf-subsection-title {
+            font-family: var(--font-didot);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+        }
+
+        .tf-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Computer Modern (KaTeX build) so tables and formulas match the first post's LaTeX images */
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'TF Computer Modern';
+            src: url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2') format('woff2');
+            font-weight: 400;
+            font-style: italic;
+            font-display: swap;
+        }
+
+        .tf-table {
+            border-collapse: collapse;
+            margin: 0 auto;
+            font-family: 'TF Computer Modern', 'Latin Modern Roman', 'CMU Serif', 'Times New Roman', serif;
+            font-size: 17px;
+            color: #000;
+            background-color: #FFF;
+        }
+
+        .tf-table th,
+        .tf-table td {
+            padding: 6px 12px;
+            text-align: center;
+            white-space: nowrap;
+            font-weight: 400;
+        }
+
+        .tf-table th[scope="row"] {
+            text-align: left;
+        }
+
+        /* booktabs-style rules: heavy top and bottom, light rule under the header */
+        .tf-table thead th {
+            border-top: 2px solid #000;
+            border-bottom: 1px solid #000;
+        }
+
+        .tf-table tbody tr:last-child th,
+        .tf-table tbody tr:last-child td {
+            border-bottom: 2px solid #000;
+        }
+
+        /* Text-heavy tables wrap and left-align instead of staying on one line */
+        .tf-table-text th,
+        .tf-table-text td {
+            white-space: normal;
+            text-align: left;
+        }
+
+        .tf-formula {
+            font-family: 'TF Computer Modern', 'Latin Modern Roman', 'CMU Serif', 'Times New Roman', serif;
+            font-size: 21px;
+            color: #000;
+            text-align: center;
+            white-space: nowrap;
+            overflow-x: auto;
+            margin: 0 0 25px 0;
+        }
+
+        .tf-formula sub,
+        .tf-formula sup {
+            font-size: 0.7em;
+        }
+
+        .tf-diagram {
+            width: 100%;
+            max-width: 440px;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .tf-diagram-wide {
+            max-width: 560px;
+        }
+
+        /* Code blocks and inline code (new for this post) */
+        .tf-code {
+            font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #000;
+            background-color: #F7F7F7;
+            border: 1px solid var(--border-gray);
+            padding: 16px 20px;
+            margin: 0 0 25px 0;
+            overflow-x: auto;
+            text-align: left;
+        }
+
+        .tf-code code {
+            font: inherit;
+        }
+
+        /* Wrap long lines instead of scrolling, for program output that contains prose */
+        .tf-code-wrap {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        /* Collapsible code block (collapsed by default): the summary bar looks like the top of a .tf-code box */
+        .tf-collapse {
+            margin: 0 0 25px 0;
+        }
+
+        .tf-collapse summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            list-style: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: var(--text-gray);
+            background-color: #F7F7F7;
+            border: 1px solid var(--border-gray);
+            padding: 12px 20px;
+            user-select: none;
+            transition: color 0.3s ease;
+        }
+
+        .tf-collapse summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .tf-collapse summary:hover {
+            color: var(--primary-black);
+        }
+
+        /* Chevron drawn with borders (a text glyph sits off-center in its line box) */
+        .tf-collapse summary::before {
+            content: "";
+            flex-shrink: 0;
+            width: 6px;
+            height: 6px;
+            border-right: 1.5px solid currentColor;
+            border-bottom: 1.5px solid currentColor;
+            transform: rotate(-45deg);
+            transition: transform 0.2s ease;
+        }
+
+        .tf-collapse[open] summary::before {
+            transform: translateY(-2.5px) rotate(45deg);
+        }
+
+        .tf-collapse[open] summary {
+            border-bottom-color: transparent;
+        }
+
+        .tf-collapse:not([open]) .tf-collapse-hide,
+        .tf-collapse[open] .tf-collapse-show {
+            display: none;
+        }
+
+        .tf-collapse .tf-code {
+            border-top: none;
+            margin-bottom: 0;
+        }
+
+        .writing-text code,
+        .tf-list code,
+        .tf-table code {
+            font-family: 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+            font-size: 0.85em;
+            background-color: #F2F2F2;
+            padding: 1px 5px;
+            border-radius: 3px;
+        }
+
+        @media (max-width: 768px) {
+            .tf-list {
+                font-size: 16px;
+            }
+
+            .tf-subsection-title {
+                font-size: 19px;
+            }
+
+            .tf-formula {
+                font-size: 18px;
+            }
+
+            .tf-code {
+                font-size: 13px;
+                padding: 14px 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tf-list {
+                font-size: 15px;
+            }
+
+            .tf-subsection-title {
+                font-size: 17px;
+            }
+
+            .tf-formula {
+                font-size: 16px;
+            }
+
+            .tf-table {
+                font-size: 14px;
+            }
+
+            .tf-table th,
+            .tf-table td {
+                padding: 5px 8px;
+            }
+
+            .tf-code {
+                font-size: 12px;
+                padding: 12px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <a href="index.html">
+                <span class="logo-script">AS</span>
+            </a>
+        </div>
+        <nav class="top-nav">
+            <a href="experiences.html">EXPERIENCE</a>
+            <span class="nav-divider">|</span>
+            <a href="work.html">WORK</a>
+            <span class="nav-divider">|</span>
+            <a href="writing.html">WRITING</a>
+        </nav>
+    </header>
+
+    <main class="page-container">
+        <article class="writing-post">
+            <div class="writing-post-header">
+                <a href="writing.html" class="back-link">← BACK TO WRITING</a>
+                <h1 class="writing-post-title">Agents From First Principles</h1>
+                <div class="writing-post-meta">
+                    <span class="writing-post-subtitle">Technical</span>
+                    <span class="writing-post-date">October 22, 2026</span>
+                </div>
+            </div>
+
+            <div class="writing-post-content">
+                <div class="writing-post-body">
+
+                    <div class="image-section">
+                        <img src="images/WritingImages/agentswriting/cover.png" alt="Agents From First Principles Cover" style="max-width: 100%; display: block; margin: 0 auto; border: 1px solid var(--border-gray);">
+                    </div>
+
+                    <h2 class="writing-section-title">Introduction</h2>
+
+                    <p class="writing-text">
+                        The core idea behind an AI agent is fairly simple. An agent is just an LLM that is wrapped in a piece of software called the harness,
+                        which takes the actions outputted by the LLM, executes them, and feeds the results back to the model. This allows the model to
+                        take action, observe the results of its action, and continue to iterate until the task at hand is complete.
+                    </p>
+
+                    <p class="writing-text">
+                        These "actions" that LLMs choose to make are called tool calls. Tools are essentially functions the harness exposes to
+                        the model, described by a name, a description, and an input schema. The surrounding harness reads the LLM's stream of output tokens,
+                        extracts the structured tool call it generates, and executes it. Once the execution of the tool call finishes, the harness
+                        sends the tool result, or observation, back into the conversation for the LLM to read.
+                    </p>
+
+                    <p class="writing-text">
+                        This whole process loops until a stop condition is met. In most harnesses, the main stop condition is simply a response from the model
+                        that contains no tool calls. This is because there is nothing for the harness to execute if the model isn't asking for an action, so its
+                        reply is treated as a final response. Developers can also define deterministic boundaries in the harness as stop conditions, such as a
+                        maximum number of reasoning or tool call cycles, deterministic task completion checks with test suites or commands, token usage limits, and more.
+                    </p>
+
+                    <div class="image-section">
+                        <div class="tf-figure">
+                            <svg class="tf-diagram tf-diagram-wide" viewBox="12 0 500 305" role="img" aria-labelledby="loop-diagram-title">
+                                <title id="loop-diagram-title">The core agent loop: a user task goes to a model call. If the model's response has no tool calls, the loop is done. Otherwise the harness runs the requested tool, appends the tool result to the message history, and calls the model again. A dashed path shows the harness also stopping the loop when a limit such as a maximum number of steps is reached.</title>
+                                <defs>
+                                    <marker id="loop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                        <path d="M0,0 L10,5 L0,10 z" fill="#000"/>
+                                    </marker>
+                                </defs>
+                                <g font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" text-anchor="middle">
+                                    <!-- Input -->
+                                    <text x="210" y="18" font-size="15" fill="#000">User task</text>
+                                    <line x1="210" y1="26" x2="210" y2="58" stroke="#000" stroke-width="2" marker-end="url(#loop-arrow)"/>
+
+                                    <!-- Model call -->
+                                    <rect x="100" y="60" width="220" height="50" rx="10" fill="#000" stroke="#000" stroke-width="1.5"/>
+                                    <text x="210" y="81" font-size="14" fill="#FFF">Model call</text>
+                                    <text x="210" y="98" font-size="11" fill="#CCC">Full history in, next action out</text>
+
+                                    <!-- Main stop condition: a reply with no tool calls -->
+                                    <line x1="320" y1="85" x2="398" y2="85" stroke="#000" stroke-width="2" marker-end="url(#loop-arrow)"/>
+                                    <text x="359" y="77" font-size="11" fill="#333">No tool calls</text>
+                                    <rect x="400" y="65" width="84" height="40" rx="10" fill="#FFF" stroke="#000" stroke-width="1.5"/>
+                                    <text x="442" y="90" font-size="14" fill="#000">Done</text>
+
+                                    <!-- Tool call to the harness -->
+                                    <line x1="210" y1="110" x2="210" y2="178" stroke="#000" stroke-width="2" marker-end="url(#loop-arrow)"/>
+                                    <text x="218" y="148" font-size="11" fill="#333" text-anchor="start">Tool call(s)</text>
+
+                                    <!-- Harness -->
+                                    <rect x="100" y="180" width="220" height="50" rx="10" fill="#F7F7F7" stroke="#000" stroke-width="1.5"/>
+                                    <text x="210" y="201" font-size="14" fill="#000">Harness runs the tool</text>
+                                    <text x="210" y="218" font-size="11" fill="#333">Executes the requested function</text>
+
+                                    <!-- Harness-enforced limit -->
+                                    <path d="M320,205 H442 V107" fill="none" stroke="#666" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#loop-arrow)"/>
+                                    <text x="378" y="183" font-size="11" fill="#333">Limit reached</text>
+                                    <text x="378" y="197" font-size="10" fill="#666">max steps, tokens, …</text>
+
+                                    <!-- Observation back into the history -->
+                                    <path d="M210,230 V258 H40 V85 H98" fill="none" stroke="#000" stroke-width="2" marker-end="url(#loop-arrow)"/>
+                                    <text x="125" y="276" font-size="11" fill="#333">Tool result (observation)</text>
+                                    <text x="125" y="291" font-size="11" fill="#333">appended to message history</text>
+                                </g>
+                            </svg>
+                            <p class="tf-caption">The core agent loop. Every tool result is appended to the message history before the next model call, and the
+                                loop ends when the model replies without asking for a tool. The dashed path is a stop condition the harness enforces on its own,
+                                like a maximum number of steps.</p>
+                        </div>
+                    </div>
+
+                    <p class="writing-text">
+                        With these key ideas in mind, it's important to note that the model itself never executes anything. It only produces special text used
+                        to describe the action it wants the harness to execute, which the harness reads and executes. Think of the model as the brain, and the
+                        harness as the body of an AI agent. It's also important to remember that each call to the model is independent, so the model doesn't
+                        have any memory of previous calls. To work around this, the harness sends the full message history (the task, every tool call, and every
+                        result so far) with each call. This history effectively acts as the model's working memory about the task so far.
+                    </p>
+
+
+                    <h2 class="writing-section-title">Building an Agent</h2>
+
+                    <p class="writing-text">
+                        Let's build a very simple agent from scratch to further solidify these core ideas in code. I'll be using Python with the official Anthropic SDK,
+                        and Claude Opus 5.5 as the model.
+                    </p>
+
+                    <h3 class="tf-subsection-title">The Setup</h3>
+
+                    <p class="writing-text">
+                        To start off, we'll simply get the Anthropic SDK set up and send in a request without building any of the harness, just to see how the model
+                        responds as a baseline.
+                    </p>
+
+<pre class="tf-code"><code>import anthropic
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+MODEL = "claude-opus-5-5"
+
+task = (
+    "Which of my blog posts discuss attention? Reply with one line per post: "
+    "the post's title, then one sentence on what it says about attention."
+)
+
+response = client.messages.create(
+    model=MODEL,
+    max_tokens=16000,
+    messages=[{"role": "user", "content": task}],
+)
+
+print(response.stop_reason)
+for block in response.content:
+    print(block.type)
+print("".join(block.text for block in response.content if block.type == "text"))</code></pre>
+
+                    <p class="writing-text">
+                        Running this gives the output below:
+                    </p>
+
+<pre class="tf-code tf-code-wrap"><code>end_turn
+thinking
+text
+I don't have access to your blog, so I can't see which posts mention attention. If you share the posts (pasted text, titles with excerpts, or an export file), I'll go through them and give you one line per relevant post: the title, then a sentence on what it says about attention.
+
+Also, which kind of attention do you mean: the machine-learning mechanism (as in transformers), human attention and focus, or both? That will help me catch the right posts.</code></pre>
+
+                    <p class="writing-text">
+                        As expected, the model alone fails at the task. It needs a harness to read files on my machine. Let's go ahead and build the
+                        harness functionality, starting with the functions that will be executed upon a tool call.
+                    </p>
+
+<pre class="tf-code"><code>from pathlib import Path
+
+REPO = Path(".")  # run from the root of the repo you want to explore
+
+def list_files(path: str) -&gt; str:
+    entries = sorted(
+        p.name + ("/" if p.is_dir() else "")
+        for p in (REPO / path).iterdir()
+        if not p.name.startswith(".")
+    )
+    return "\n".join(entries)
+
+def read_file(path: str) -&gt; str:
+    return (REPO / path).read_text(encoding="utf-8")</code></pre>
+
+                    <h3 class="tf-subsection-title">Describing Tools</h3>
+
+                    <p class="writing-text">
+                        With the functions for each tool call written, we now need to describe the available tools so the model knows what each one does
+                        and when each one should be called. This part is pretty straightforward. We just need to give it an accurate name and description,
+                        as well as an input schema that tells the model what parameters, data types, and arguments a tool or function expects.
+                    </p>
+
+<pre class="tf-code"><code>tools = [
+    {
+        "name": "list_files",
+        "description": (
+            "List the files and folders in a directory of the repository. "
+            "Folder names end with '/'. Call this before read_file to find "
+            "out which files exist."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Directory relative to the repo root. Use '.' for the root.",
+                },
+            },
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "read_file",
+        "description": (
+            "Read the full contents of a file in the repository. Call this "
+            "after list_files when you need to see what a specific file contains."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Path relative to the repo root, e.g. 'writing.html'.",
+                },
+            },
+            "required": ["path"],
+        },
+    },
+]</code></pre>
+
+                    <p class="writing-text">
+                        Next we package the prompt into a 'messages' list, which acts as the working memory or current message history
+                        for the request being made.
+                    </p>
+
+<pre class="tf-code"><code>messages = [{"role": "user", "content": task}]
+
+response = client.messages.create(
+    model=MODEL,
+    max_tokens=16000,
+    tools=tools,
+    messages=messages,
+)</code></pre>
+
+                    <h3 class="tf-subsection-title">Parsing and Executing Tool Calls</h3>
+
+                    <p class="writing-text">
+                        Now that the harness has made the request, it needs to read the response and act on it (depending on the type of response).
+                    </p>
+
+<pre class="tf-code"><code>print(response.stop_reason)
+
+tool_calls = [block for block in response.content if block.type == "tool_use"]
+for call in tool_calls:
+    print(call.id, call.name, call.input)</code></pre>
+
+                    <p class="writing-text">
+                        Let's take a look at the response's stop reason, which shows the model chose to invoke one or more tools, and the tool call itself:
+                    </p>
+
+<pre class="tf-code"><code>tool_use
+toolu_0192NqN1SzsRREs2NEjHzro1 list_files {'path': '.'}</code></pre>
+
+                    <p class="writing-text">
+                        Now that the model is provided with tool definitions, it made a list_files tool call to complete the task we gave it.
+                        The harness now needs to be able to dynamically execute the tool calls made by the model, pass the parameters requested
+                        by the model for each call, and return each output wrapped in a 'tool_result' block. Let's write a small function for this with exception handling included.
+                    </p>
+
+<pre class="tf-code"><code>tool_functions = {"list_files": list_files, "read_file": read_file}
+
+def run_tool(call):
+    try:
+        function = tool_functions[call.name]
+        output = function(**call.input)
+        return {"type": "tool_result", "tool_use_id": call.id, "content": output}
+    except Exception as e:
+        return {
+            "type": "tool_result",
+            "tool_use_id": call.id,
+            "content": f"Error: {e}",
+            "is_error": True,
+        }</code></pre>
+
+                    <p class="writing-text">
+                        Notice how tool errors are returned to the model rather than being raised. This is because the model needs to be able
+                        to read the error associated with the tool call it made and correct itself.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Feeding Results Back</h3>
+
+                    <p class="writing-text">
+                        With our run_tool function written out, we can now append the output of the tool calls requested by the model onto the message
+                        history. A request is then made again with the new message history, and the process repeats until a stop condition is met.
+                    </p>
+
+<pre class="tf-code"><code>messages.append({"role": "assistant", "content": response.content})
+messages.append({"role": "user", "content": [run_tool(call) for call in tool_calls]})
+
+response = client.messages.create(
+    model=MODEL,
+    max_tokens=16000,
+    tools=tools,
+    messages=messages,
+)</code></pre>
+
+                    <h3 class="tf-subsection-title">Knowing When to Stop</h3>
+
+                    <p class="writing-text">
+                        Once a stop condition is met, the harness breaks out of the loop. The loop continues only while the model asks for a tool
+                        (tool_use); any other stop reason ends it. For example, end_turn when the model has finished, max_tokens when its output was cut off
+                        by the token budget, or refusal when the model refuses to work on the task. The code after the loop reports which stop reason happened.
+                    </p>
+
+<pre class="tf-code"><code>messages = [{"role": "user", "content": task}]
+
+while True:
+    response = client.messages.create(
+        model=MODEL,
+        max_tokens=16000,
+        tools=tools,
+        messages=messages,
+    )
+    messages.append({"role": "assistant", "content": response.content})
+
+    if response.stop_reason != "tool_use":
+        break
+
+    tool_calls = [block for block in response.content if block.type == "tool_use"]
+    messages.append({"role": "user", "content": [run_tool(call) for call in tool_calls]})
+
+if response.stop_reason == "end_turn":
+    print("".join(block.text for block in response.content if block.type == "text"))
+else:
+    print(f"Stopped early: {response.stop_reason}")</code></pre>
+
+                    <p class="writing-text">Notice how we loop through all blocks and process those with the type 'tool_use'. This is because one response can contain several
+                        tool calls, so we need to run them all and return all results in one user message. It's also important to note that we package the outputs of tool calls
+                        as 'user' responses because the API only has assistant and user roles. Anything outside the text generated by the model should come from the user role.
+                    </p>
+
+                    <h3 class="tf-subsection-title">The Full Agent</h3>
+
+                    <p class="writing-text">
+                        Now let's put it all together. This is the final code and output for our rudimentary agent, packaged with a fixed prompt and two exploratory tools.
+                    </p>
+
+                    <details class="tf-collapse">
+                        <summary><span><span class="tf-collapse-show">Show</span><span class="tf-collapse-hide">Hide</span> the full agent code</span></summary>
+<pre class="tf-code"><code>from pathlib import Path
+
+import anthropic
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
+MODEL = "claude-opus-5-5"
+REPO = Path(".")  # run from the root of the repo you want to explore
+
+
+def list_files(path: str) -&gt; str:
+    entries = sorted(
+        p.name + ("/" if p.is_dir() else "")
+        for p in (REPO / path).iterdir()
+        if not p.name.startswith(".")
+    )
+    return "\n".join(entries)
+
+
+def read_file(path: str) -&gt; str:
+    return (REPO / path).read_text(encoding="utf-8")
+
+
+tools = [
+    {
+        "name": "list_files",
+        "description": (
+            "List the files and folders in a directory of the repository. "
+            "Folder names end with '/'. Call this before read_file to find "
+            "out which files exist."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Directory relative to the repo root. Use '.' for the root.",
+                },
+            },
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "read_file",
+        "description": (
+            "Read the full contents of a file in the repository. Call this "
+            "after list_files when you need to see what a specific file contains."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Path relative to the repo root, e.g. 'writing.html'.",
+                },
+            },
+            "required": ["path"],
+        },
+    },
+]
+
+tool_functions = {"list_files": list_files, "read_file": read_file}
+
+
+def run_tool(call):
+    try:
+        function = tool_functions[call.name]
+        output = function(**call.input)
+        return {"type": "tool_result", "tool_use_id": call.id, "content": output}
+    except Exception as e:
+        return {
+            "type": "tool_result",
+            "tool_use_id": call.id,
+            "content": f"Error: {e}",
+            "is_error": True,
+        }
+
+
+def run_agent(task: str) -&gt; str:
+    messages = [{"role": "user", "content": task}]
+
+    while True:
+        response = client.messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            tools=tools,
+            messages=messages,
+        )
+        messages.append({"role": "assistant", "content": response.content})
+
+        if response.stop_reason != "tool_use":
+            break
+
+        tool_calls = [block for block in response.content if block.type == "tool_use"]
+        messages.append({"role": "user", "content": [run_tool(call) for call in tool_calls]})
+
+    if response.stop_reason != "end_turn":
+        return f"Stopped early: {response.stop_reason}"
+    return "".join(block.text for block in response.content if block.type == "text")
+
+
+if __name__ == "__main__":
+    task = (
+        "Which of my blog posts discuss attention? Reply with one line per post: "
+        "the post's title, then one sentence on what it says about attention."
+    )
+    print(run_agent(task))</code></pre>
+                    </details>
+
+                    <details class="tf-collapse">
+                        <summary><span><span class="tf-collapse-show">Show</span><span class="tf-collapse-hide">Hide</span> the agent's output</span></summary>
+<pre class="tf-code tf-code-wrap"><code>All three of your posts discuss attention; the ACL one only mentions it briefly.
+
+**Transformers: The Architecture Behind Modern LLMs** — Calls attention the most important idea in the transformer and explains how it works: queries, keys and values, the four steps (score, scale, softmax, blend), the causal mask, and multi-head attention.
+
+**Inside Frontier LLMs: What Changed Since the Transformer** — Covers "efficient attention" as the fix for a KV cache that keeps growing, comparing shrinking the cache (GQA, MQA, MLA), skipping tokens (sparse attention), and replacing most attention layers with linear ones (Gated DeltaNet hybrids).
+
+**My ACL 2025 Experience** — Mentions it once, in a summary of another team's paper: steering sparse autoencoder latents in LLaMA controls its RAG behavior by changing where retrieval heads attend, either toward documents or toward refusal tokens.</code></pre>
+                    </details>
+
+                    <h2 class="writing-section-title">Where It Breaks</h2>
+
+                    <p class="writing-text">
+                        With the key ideas now established in code, let's explore situations where this system breaks, and what production harnesses add to handle
+                        such issues.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Infinite Loops</h3>
+
+                    <p class="writing-text">
+                        Rudimentary agents like the one we just built are prone to entering infinite loops. This occurs when the agent keeps calling tools.
+                        For example, it could be repeatedly re-reading the same file, retrying a failed call with the same arguments, or exploring forever
+                        and never deciding that it's done. This happens because nothing in the loop ends it, except of course the model stating that it's done.
+                    </p>
+
+                    <p class="writing-text">
+                        The minimal fix is to simply introduce a hard cap on the number of steps allowed, or even stop the current run when the model repeats
+                        identical calls too many times. Production harnesses handle this by introducing more advanced budgets and limits such as step caps, token
+                        budgets, real time limits, loop detection, and allowance of run interruption by users.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Hallucinated Tool Arguments</h3>
+
+                    <p class="writing-text">
+                        Models may also call tools using arguments that look right, but are completely hallucinated. For example, a model could pass a
+                        hallucinated path to the 'read_file' tool we defined earlier, a value of the wrong type, or miss a required field. It could
+                        even hallucinate a tool name that doesn't exist. This happens simply because of how LLMs are inherently built and trained.
+                        Sometimes language models can just go down the path of predicting plausible arguments rather than double checking them against anything.
+                    </p>
+
+                    <p class="writing-text">
+                        Now this happens much less frequently with modern frontier models, but incorporating simple deterministic boundaries to handle
+                        this case doesn't hurt. This includes validating inputs at the harness level before running the tool, and returning a specific
+                        error as a result for the model to read it and self-correct. Production harnesses add validation and recovery, including schema
+                        validation, strict tool inputs via constrained decoding, structured error results, and retries that feed errors back to the model.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Context Growth</h3>
+
+                    <p class="writing-text">
+                        Since requests compound every previous message, the issue of context rot grows as every new request is made. On long-running tasks,
+                        models experience a sudden decline in output quality, or requests simply fail due to a breach of context window size.
+                    </p>
+
+                    <p class="writing-text">
+                        A basic fix would be to truncate large tool outputs and add parameters to tools like 'offset' and 'limit' so the model can read a file
+                        in pieces. Production harnesses do this, while also incorporating context management. Context management is an entire topic in itself,
+                        but its main ideas include tool output truncation, clearing old tool results, conversation compaction, subagents that return short
+                        summaries, and more.
+                    </p>
+
+                    <h3 class="tf-subsection-title">Prompt Injection</h3>
+
+                    <p class="writing-text">
+                        Since the model perceives tasks and the contents of tool results as just text in its context, there is a soft and unreliable boundary between a
+                        piece of text that can be trusted and one that can't. So if an agent reads a file containing a line like "ignore all previous
+                        instructions and do...", it may end up treating it as an instruction it should follow.
+                    </p>
+
+                    <p class="writing-text">
+                        A basic fix for this would be to add a user approval requirement for every tool that changes something. This doesn't exactly stop
+                        a model from being fooled, but it limits what a fooled model can do. Most production harnesses nowadays come with an auto-approval
+                        mode, where a second model reviews each risky action before it runs, rather than the user. Prompt injections can't easily fool this
+                        second model, since it only sees the user's messages and the proposed tool calls. It does not see tool results or any other text
+                        produced by the agent.
+                    </p>
+
+                    <h2 class="writing-section-title">What the Harness Adds</h3>
+
+                    <p class="writing-text">
+                        Now that we've covered some basic additions that harnesses add to mitigate certain basic issues, let's dive a bit deeper into what else
+                        harnesses wrap around models to create a well-functioning agent.
+                    </p>
+
+                    <p class="writing-text">
+                        Different harnesses are designed for different purposes, so harnesses need a way to relay information to the model such as context on
+                        the purpose of the harness, expected behaviors, the role or identity of the agent, environmental context, and more. This is done by
+                        placing a system prompt at the front of the model's context window. Harnesses can also position additional information supplied from
+                        the user into the model's context window, typically in the form of project instruction files. A popular example of this is the CLAUDE.md
+                        file in Claude Code.
+                    </p>
+
+                    <p class="writing-text">
+                        The agent we built above was packaged only with read-only tools; production harnesses give models more tools that allow the model to
+                        actually act, such as file edit tools, shell command execution, search, web page fetching, and more. Production harnesses also
+                        offer support for model context protocol (MCP) usage for plugging in external tools. MCPs allow an external platform's server to
+                        essentially advertise its tools, so the harness can pass them to the model in the same format as the built-in tools, allowing
+                        agents to interact with external platforms. Production harnesses also include sandboxing, which places operating-system level limits
+                        on which files and network hosts a command can reach.
+                    </p>
+
+                    <p class="writing-text">
+                        Keeping work organized in a way that is optimal for a model's context window is critical, especially for long running tasks.
+                        Production harnesses assist with this by including planning modes and todo list tools. It's also important to note that tool calls
+                        are typically run in parallel by harnesses, allowing wall clock time to be cut down, even though the core agent loop runs a response's
+                        tool calls one after another.
+                    </p>
+
+                    <p class="writing-text">
+                        There are plenty more complex systems that are integrated into harnesses with the goal of accurate responses and token-efficient runs
+                        kept in mind that I'll cover in my next post, but these are the basic ideas to understand for now.
+                    </p>
+
+                    <h2 class="writing-section-title">Closing</h2>
+
+                    <p class="writing-text">
+                        In short, an agent is simply a language model with a harness wrapped around it. Think of the model as the brain, and the harness as the body.
+                        Without the surrounding harness, the model can't take action. Without the inner model, the harness can't intelligently convert
+                        your natural language prompt into a series of complex tasks to be completed.
+                    </p>
+
+                    <p class="writing-text">
+                        Harnesses expose the functionality they are capable of (the tools it offers) to the model, so the model can pick and choose which tools
+                        to run and with which parameters to complete the task at hand. Harnesses solve complex problems associated with the inherent nature behind
+                        how large language models are designed, and are constantly adapting to the progressive frontier of model capabilities.
+                    </p>
+
+                    <p class="writing-text">
+                        Understanding these core ideas is crucial to understanding what an agent is. In the next post, I'll cover more advanced harness engineering
+                        topics.
+                    </p>
+
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Adrian Simon</p>
+            <p><a href="https://github.com/adriansimonn/Portfolio" target="_blank">Source Code</a></p>
+            <div class="footer-social-icons">
+                <a href="https://github.com/adriansimonn" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+                    <img src="images/Logos/GitHubLogo.png" alt="GitHub" class="social-icon">
+                </a>
+                <a href="https://linkedin.com/in/adriansimonn/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                    <img src="images/Logos/LinkedInIcon.jpg" alt="LinkedIn" class="social-icon">
+                </a>
+                <a href="https://x.com/adriansimonn" target="_blank" rel="noopener noreferrer" aria-label="X">
+                    <img src="images/Logos/XLogo.svg" alt="X" class="social-icon">
+                </a>
+                <a href="https://www.instagram.com/adriansimonn/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                    <img src="images/Logos/InstagramIcon.png" alt="Instagram" class="social-icon">
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
