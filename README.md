@@ -1,17 +1,2 @@
-# Portfolio Website
 
-A modern, minimal portfolio website built with the vanilla web stack (HTML, CSS, and JavaScript).
-
-## Features
-
-- **Minimal Design**: Clean, white background with elegant typography
-- **Magazine Style**: Professional layout with ample whitespace
-- **Responsive**: Works seamlessly on desktop, tablet, and mobile devices
-- **Easy Navigation**: Simple top navigation bar with clear page structure
-
-## Pages
-
-- **Home** (`index.html`): About me section with split layout (image and text)
-- **Experience** (`experiences.html`): Professional experience and education
-- **Work** (`work.html`): Projects, publications, and work samples
-- **Writing** (`writing.html`): Writing posts and articles
+A modern, minimal portfolio website built with the vanilla web stack. Features my experiences, previous work, and personal write-ups.
